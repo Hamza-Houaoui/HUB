@@ -10,7 +10,7 @@ import android.view.MotionEvent
 import android.view.View
 
 /**
- * 60 Precision Segment Blocks encircling the ENTIRE landscape screen:
+ * 60 Bold Precision Segment Blocks encircling the ENTIRE landscape screen:
  * - Top: 20 blocks (starting at exact top-center, clockwise)
  * - Right: 10 blocks
  * - Bottom: 20 blocks
@@ -33,7 +33,7 @@ class SecondsDialView @JvmOverloads constructor(
 
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 2.4f
+        strokeWidth = 3f
     }
 
     init {
@@ -60,7 +60,7 @@ class SecondsDialView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w == 0f || h == 0f) return
 
-        val margin = 5f
+        val margin = 4f
         val left = margin
         val top = margin
         val right = w - margin
@@ -75,13 +75,14 @@ class SecondsDialView @JvmOverloads constructor(
         val numLeft = 10
         val halfTop = numTop / 2 // 10
 
-        val segLengthH = (usableW / numTop) * 0.72f
-        val segLengthV = (usableH / numRight) * 0.72f
-        val segThick = 9f
-        val corner = 2.5f
+        val segThick = (minOf(w, h) * 0.032f).coerceIn(14f, 28f)
+        val segLengthH = (usableW / numTop) * 0.80f
+        val segLengthV = (usableH / numRight) * 0.80f
+        val corner = segThick * 0.22f
 
         fillPaint.color = activeColor
         strokePaint.color = inactiveOutlineColor
+        strokePaint.strokeWidth = (segThick * 0.16f).coerceIn(2.8f, 4.5f)
 
         val centerX = (left + right) / 2f
 

@@ -16,7 +16,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="22dp">
 
         <!-- Upper Area: Split Screen (Clock | Slim Calendar Divider | Weather) -->
         <LinearLayout
@@ -230,7 +230,7 @@
         android:layout_width="36dp"
         android:layout_height="36dp"
         android:layout_gravity="top|right"
-        android:layout_margin="16dp"
+        android:layout_margin="22dp"
         android:background="@android:color/transparent"
         android:contentDescription="@string/settings"
         android:src="@drawable/ic_settings"
