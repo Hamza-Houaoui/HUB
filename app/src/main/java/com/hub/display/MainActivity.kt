@@ -243,7 +243,7 @@ class MainActivity : Activity() {
         lastWeatherData?.let {
             rainDropletsView.setProbability(it.precipitationProb, night)
             animatedWeatherIcon.setWeather(it.weatherCode, it.isDay, night)
-            weatherAnimView.setWeatherState(it.weatherCode, it.isDay, night)
+            weatherAnimView.setWeatherState(it.weatherCode, it.isDay, night, it.windSpeed)
         }
         renderHourly(lastHourlyData, night)
     }
@@ -330,7 +330,7 @@ class MainActivity : Activity() {
                         newsTickerText.text = tickerContent
 
                         animatedWeatherIcon.setWeather(weather.weatherCode, weather.isDay, isNightMode)
-                        weatherAnimView.setWeatherState(weather.weatherCode, weather.isDay, isNightMode)
+                        weatherAnimView.setWeatherState(weather.weatherCode, weather.isDay, isNightMode, weather.windSpeed)
                         renderHourly(weather.hourly, isNightMode)
                     }
                 }

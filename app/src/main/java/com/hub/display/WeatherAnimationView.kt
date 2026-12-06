@@ -22,8 +22,9 @@ import kotlin.random.Random
  * - PARTLY_CLOUDY_DAY: Diagonal sunbeams partially occluded by drifting clouds in front
  * - RAIN: 2-layer slanted rain streaks across full screen + storm cloud top layer
  * - THUNDER: Heavy rain + periodic forked lightning flashes & sky illumination
- * - SNOW: Gentle swaying snowflakes
+ * - SNOW: Top winter clouds + 2-layer snowfall (glowing flakes + rotating 6-pointed crystals)
  * - FOG: Drifting layered horizontal mist bands
+ * - WIND OVERLAY: Flowing curled wind gusts whenever windSpeed >= 18 km/h
  */
 class WeatherAnimationView @JvmOverloads constructor(
     context: Context,
@@ -45,6 +46,7 @@ class WeatherAnimationView @JvmOverloads constructor(
 
     private var scene = WeatherScene.CLEAR_DAY
     private var isNightMode = false
+    private var currentWindSpeed = 0.0
     private var animPhase = 0f
 
     private data class Star(
@@ -84,16 +86,34 @@ class WeatherAnimationView @JvmOverloads constructor(
         val alpha: Int
     )
 
+    private data class WindGust(
+        var x: Float,
+        var y: Float,
+        val length: Float,
+        val amp: Float,
+        val speedX: Float,
+        val strokeW: Float,
+        var phase: Float,
+        val hasSwirl: Boolean,
+        val alpha: Int
+    )
+
     private val stars = mutableListOf<Star>()
     private val clouds = mutableListOf<Cloud>()
     private val precip = mutableListOf<PrecipParticle>()
     private val fogBands = mutableListOf<FogBand>()
+    private val windGusts = mutableListOf<WindGust>()
 
     private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val cloudCorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val cloudRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val precipPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
     private val fogPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val windPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
     private val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val sunGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val skyFlashPaint = Paint().apply { style = Paint.Style.FILL }
@@ -112,6 +132,7 @@ class WeatherAnimationView @JvmOverloads constructor(
 
     private val beamPath = Path()
     private val boltPath = Path()
+    private val windPath = Path()
     private val cloudRect = RectF()
     private val fogRect = RectF()
 
@@ -122,8 +143,9 @@ class WeatherAnimationView @JvmOverloads constructor(
     private val beamAnglesDeg = floatArrayOf(124f, 134f, 143f, 152f, 161f, 170f)
     private val beamSpreadsDeg = floatArrayOf(4.2f, 5.5f, 3.8f, 6.0f, 4.5f, 3.6f)
 
-    fun setWeatherState(weatherCode: Int, isDay: Boolean, nightMode: Boolean) {
+    fun setWeatherState(weatherCode: Int, isDay: Boolean, nightMode: Boolean, windSpeed: Double = 0.0) {
         isNightMode = nightMode
+        currentWindSpeed = windSpeed
         scene = when (weatherCode) {
             0 -> if (isDay) WeatherScene.CLEAR_DAY else WeatherScene.CLEAR_NIGHT
             1, 2 -> if (isDay) WeatherScene.PARTLY_CLOUDY_DAY else WeatherScene.PARTLY_CLOUDY_NIGHT
@@ -160,6 +182,7 @@ class WeatherAnimationView @JvmOverloads constructor(
         clouds.clear()
         precip.clear()
         fogBands.clear()
+        windGusts.clear()
         lightningFrames = 0
         lightningCooldown = 75 + Random.nextInt(95)
 
@@ -186,8 +209,15 @@ class WeatherAnimationView @JvmOverloads constructor(
                 addClouds(w, h, 7, topOnly = true)
                 addRain(w, h, 95)
             }
-            WeatherScene.SNOW -> addSnow(w, h, 55)
+            WeatherScene.SNOW -> {
+                addClouds(w, h, 5, topOnly = true)
+                addSnow(w, h, 70)
+            }
             WeatherScene.FOG -> addFog(w, h, 14)
+        }
+
+        if (currentWindSpeed >= 18.0) {
+            addWindGusts(w, h)
         }
     }
 
@@ -259,15 +289,16 @@ class WeatherAnimationView @JvmOverloads constructor(
 
     private fun addSnow(w: Float, h: Float, count: Int) {
         for (i in 0 until count) {
+            val isCrystal = i < 25
             precip.add(
                 PrecipParticle(
                     x = Random.nextFloat() * w,
                     y = Random.nextFloat() * h,
-                    speedX = -0.8f + Random.nextFloat() * 1.6f,
-                    speedY = 2.2f + Random.nextFloat() * 3.0f,
-                    lengthOrRadius = 3.5f + Random.nextFloat() * 5.5f,
-                    strokeW = 0f,
-                    alpha = 150 + Random.nextInt(95),
+                    speedX = -0.6f + Random.nextFloat() * 1.2f,
+                    speedY = if (isCrystal) 2.6f + Random.nextFloat() * 2.2f else 1.6f + Random.nextFloat() * 2.0f,
+                    lengthOrRadius = if (isCrystal) 6f + Random.nextFloat() * 5f else 2.5f + Random.nextFloat() * 2.5f,
+                    strokeW = if (isCrystal) 1.6f else 0f,
+                    alpha = if (isCrystal) 185 + Random.nextInt(70) else 115 + Random.nextInt(90),
                     phase = Random.nextFloat() * 6.283f
                 )
             )
@@ -285,6 +316,27 @@ class WeatherAnimationView @JvmOverloads constructor(
                     bandH = 38f + Random.nextFloat() * 55f,
                     speedX = 0.7f + Random.nextFloat() * 1.0f,
                     alpha = 45 + Random.nextInt(45)
+                )
+            )
+        }
+    }
+
+    private fun addWindGusts(w: Float, h: Float) {
+        val count = if (currentWindSpeed >= 30.0) 14 else 8
+        val speedMult = (currentWindSpeed / 20.0).toFloat().coerceIn(0.8f, 2.2f)
+        for (i in 0 until count) {
+            val len = w * (0.14f + Random.nextFloat() * 0.14f)
+            windGusts.add(
+                WindGust(
+                    x = Random.nextFloat() * (w + len) - len,
+                    y = h * (0.08f + Random.nextFloat() * 0.80f),
+                    length = len,
+                    amp = 5f + Random.nextFloat() * 7f,
+                    speedX = (7f + Random.nextFloat() * 5f) * speedMult,
+                    strokeW = 2.2f + Random.nextFloat() * 1.6f,
+                    phase = Random.nextFloat() * 6.283f,
+                    hasSwirl = i % 2 == 0,
+                    alpha = 95 + Random.nextInt(90)
                 )
             )
         }
@@ -330,8 +382,15 @@ class WeatherAnimationView @JvmOverloads constructor(
                 drawRain(canvas, w, h)
                 drawLightning(canvas, w, h)
             }
-            WeatherScene.SNOW -> drawSnow(canvas, w, h)
+            WeatherScene.SNOW -> {
+                drawClouds(canvas, w, h, partlyCloudy = false)
+                drawSnow(canvas, w, h)
+            }
             WeatherScene.FOG -> drawFog(canvas, w, h)
+        }
+
+        if (windGusts.isNotEmpty()) {
+            drawWindGusts(canvas, w, h)
         }
 
         postInvalidateDelayed(33)
@@ -358,7 +417,6 @@ class WeatherAnimationView @JvmOverloads constructor(
     }
 
     private fun drawSunbeams(canvas: Canvas, w: Float, h: Float) {
-        // Warm glow anchored at top-right corner
         canvas.drawCircle(w, 0f, maxOf(w, h) * 0.42f, sunGlowPaint)
 
         val originX = w * 1.05f
@@ -406,20 +464,23 @@ class WeatherAnimationView @JvmOverloads constructor(
         cloudCorePaint.alpha = if (partlyCloudy) 220 else 205
 
         cloudRimPaint.color = if (isNightMode) Color.parseColor("#7A1A1A") else Color.parseColor("#4E5D73")
+        val windBoost = if (currentWindSpeed >= 18.0) {
+            ((currentWindSpeed - 12.0) * 0.05).toFloat().coerceIn(0f, 2.0f)
+        } else 0f
 
         for (c in clouds) {
             val s = c.scale
             cloudRimPaint.alpha = if (c.layer == 1) 125 else 85
 
-            // 1. Draw solid dark silhouette first so clouds occlude stars/sunbeams behind them
             drawCloudShape(canvas, c.x, c.y, s, cloudCorePaint)
-            // 2. Draw soft luminous upper rim/body offset slightly upward for contrast on black
             drawCloudShape(canvas, c.x, c.y - s * 0.06f, s * 0.94f, cloudRimPaint)
 
-            c.x += c.speedX
+            c.x += c.speedX + windBoost
             if (c.x - s * 1.8f > w) {
                 c.x = -s * 1.8f
-                val maxY = if (scene == WeatherScene.RAIN || scene == WeatherScene.THUNDER) h * 0.25f else h * 0.78f
+                val maxY = if (scene == WeatherScene.RAIN || scene == WeatherScene.THUNDER || scene == WeatherScene.SNOW) {
+                    h * 0.25f
+                } else h * 0.78f
                 c.y = (h * 0.08f) + Random.nextFloat() * maxY
             }
         }
@@ -436,11 +497,16 @@ class WeatherAnimationView @JvmOverloads constructor(
     private fun drawRain(canvas: Canvas, w: Float, h: Float) {
         precipPaint.style = Paint.Style.STROKE
         precipPaint.color = if (isNightMode) Color.parseColor("#E53935") else Color.parseColor("#B3E5FC")
+        val windSlant = if (currentWindSpeed >= 18.0) {
+            -((currentWindSpeed - 12.0) * 0.14).toFloat().coerceIn(0f, 5.5f)
+        } else 0f
+
         for (p in precip) {
+            val sx = p.speedX + windSlant
             precipPaint.strokeWidth = p.strokeW
             precipPaint.alpha = p.alpha
-            canvas.drawLine(p.x, p.y, p.x + p.speedX * 1.8f, p.y + p.lengthOrRadius, precipPaint)
-            p.x += p.speedX
+            canvas.drawLine(p.x, p.y, p.x + sx * 1.8f, p.y + p.lengthOrRadius, precipPaint)
+            p.x += sx
             p.y += p.speedY
             if (p.y > h) {
                 p.y = -p.lengthOrRadius
@@ -463,7 +529,6 @@ class WeatherAnimationView @JvmOverloads constructor(
             return
         }
 
-        // Double-flash envelope across 10 frames
         val intensity = when (lightningFrames) {
             10, 9 -> 0.85f
             8, 7 -> 0.20f
@@ -474,12 +539,10 @@ class WeatherAnimationView @JvmOverloads constructor(
             else -> 0.08f
         }
 
-        // Brief ambient sky flash
         skyFlashPaint.color = if (isNightMode) Color.parseColor("#E53935") else Color.parseColor("#CFE8FF")
         skyFlashPaint.alpha = (75 * intensity).toInt()
         canvas.drawRect(0f, 0f, w, h, skyFlashPaint)
 
-        // Bolt outer glow + sharp core
         boltGlowPaint.color = if (isNightMode) Color.parseColor("#E53935") else Color.parseColor("#80D8FF")
         boltGlowPaint.alpha = (130 * intensity).toInt()
         canvas.drawPath(boltPath, boltGlowPaint)
@@ -494,8 +557,7 @@ class WeatherAnimationView @JvmOverloads constructor(
     private fun buildBoltPath(w: Float, h: Float) {
         boltPath.reset()
         var bx = w * (0.15f + Random.nextFloat() * 0.70f)
-        var by = 0f
-        boltPath.moveTo(bx, by)
+        boltPath.moveTo(bx, 0f)
 
         val segments = 7
         val stepY = (h * 0.78f) / segments
@@ -504,7 +566,6 @@ class WeatherAnimationView @JvmOverloads constructor(
             val nextY = i * stepY
             boltPath.lineTo(nextX, nextY)
 
-            // Side fork branch on 2 intermediate joints
             if (i == 2 || i == 4) {
                 val branchDir = if (Random.nextBoolean()) 1f else -1f
                 val fx1 = nextX + branchDir * w * (0.04f + Random.nextFloat() * 0.05f)
@@ -516,18 +577,40 @@ class WeatherAnimationView @JvmOverloads constructor(
                 boltPath.moveTo(nextX, nextY)
             }
             bx = nextX
-            by = nextY
         }
     }
 
     private fun drawSnow(canvas: Canvas, w: Float, h: Float) {
-        precipPaint.style = Paint.Style.FILL
-        precipPaint.color = if (isNightMode) Color.parseColor("#E53935") else Color.WHITE
+        val color = if (isNightMode) Color.parseColor("#E53935") else Color.WHITE
+        precipPaint.color = color
+        val windDrift = if (currentWindSpeed >= 18.0) {
+            ((currentWindSpeed - 12.0) * 0.12).toFloat().coerceIn(0f, 5f)
+        } else 0f
+
         for (p in precip) {
-            p.phase += 0.05f
+            p.phase += if (p.strokeW > 0f) 0.04f else 0.05f
             precipPaint.alpha = p.alpha
-            canvas.drawCircle(p.x, p.y, p.lengthOrRadius, precipPaint)
-            p.x += p.speedX + Math.sin(p.phase.toDouble()).toFloat() * 0.6f
+
+            if (p.strokeW == 0f) {
+                // Background soft snow disc
+                precipPaint.style = Paint.Style.FILL
+                canvas.drawCircle(p.x, p.y, p.lengthOrRadius, precipPaint)
+            } else {
+                // Foreground rotating 6-pointed crystalline snowflake
+                val r = p.lengthOrRadius
+                precipPaint.style = Paint.Style.STROKE
+                precipPaint.strokeWidth = p.strokeW
+                for (k in 0 until 3) {
+                    val angle = p.phase + (k * 1.0471976f) // 60 degrees in radians
+                    val dx = Math.cos(angle.toDouble()).toFloat() * r
+                    val dy = Math.sin(angle.toDouble()).toFloat() * r
+                    canvas.drawLine(p.x - dx, p.y - dy, p.x + dx, p.y + dy, precipPaint)
+                }
+                precipPaint.style = Paint.Style.FILL
+                canvas.drawCircle(p.x, p.y, r * 0.22f, precipPaint)
+            }
+
+            p.x += p.speedX + windDrift + Math.sin(p.phase.toDouble()).toFloat() * 0.6f
             p.y += p.speedY
             if (p.y > h) {
                 p.y = -p.lengthOrRadius
@@ -548,6 +631,47 @@ class WeatherAnimationView @JvmOverloads constructor(
             if (f.x - f.bandW / 2f > w) {
                 f.x = -f.bandW / 2f
                 f.y = Random.nextFloat() * h
+            }
+        }
+    }
+
+    private fun drawWindGusts(canvas: Canvas, w: Float, h: Float) {
+        windPaint.color = if (isNightMode) Color.parseColor("#FF6E6E") else Color.parseColor("#E0F7FA")
+        for (g in windGusts) {
+            g.phase += 0.08f
+            val centerX = g.x + g.length * 0.5f
+            val edgeFade = minOf(centerX / (w * 0.2f), (w - centerX) / (w * 0.2f)).coerceIn(0.15f, 1f)
+            windPaint.alpha = (g.alpha * edgeFade).toInt()
+            windPaint.strokeWidth = g.strokeW
+
+            val x0 = g.x
+            val y0 = g.y + Math.sin(g.phase.toDouble()).toFloat() * g.amp
+            val x1 = x0 + g.length * 0.35f
+            val y1 = g.y - g.amp
+            val x2 = x0 + g.length * 0.70f
+            val y2 = g.y + g.amp * 0.8f
+            val x3 = x0 + g.length
+            val y3 = g.y
+
+            windPath.reset()
+            windPath.moveTo(x0, y0)
+            windPath.cubicTo(x1, y1, x2, y2, x3, y3)
+
+            if (g.hasSwirl) {
+                val curlR = g.amp * 1.4f + 8f
+                windPath.cubicTo(
+                    x3 + curlR * 0.8f, y3 - curlR * 0.2f,
+                    x3 + curlR * 0.6f, y3 - curlR * 1.35f,
+                    x3 - curlR * 0.35f, y3 - curlR * 1.15f
+                )
+            }
+
+            canvas.drawPath(windPath, windPaint)
+
+            g.x += g.speedX
+            if (g.x > w + 40f) {
+                g.x = -g.length - 40f
+                g.y = h * (0.08f + Random.nextFloat() * 0.80f)
             }
         }
     }
