@@ -63,7 +63,7 @@ class AnimatedWeatherIconView @JvmOverloads constructor(
         if (w == 0f || h == 0f) return
 
         val primaryColor = if (isNightMode) Color.parseColor("#E53935") else Color.WHITE
-        val strokeW = if (isCompact) w * 0.09f else w * 0.065f
+        val strokeW = if (isCompact) w * 0.085f else w * 0.065f
         strokePaint.color = primaryColor
         strokePaint.strokeWidth = strokeW
         fillPaint.color = primaryColor
@@ -122,11 +122,11 @@ class AnimatedWeatherIconView @JvmOverloads constructor(
             }
             !isDay -> {
                 // Pure Clear Moon
-                drawCrescentMoon(canvas, cx, cy, w * 0.32f)
+                drawCrescentMoon(canvas, cx, cy, if (isCompact) w * 0.36f else w * 0.32f)
             }
             else -> {
                 // Pure Clear Sun
-                drawFullSun(canvas, cx, cy, w * 0.24f)
+                drawFullSun(canvas, cx, cy, if (isCompact) w * 0.27f else w * 0.24f)
             }
         }
 
@@ -138,8 +138,9 @@ class AnimatedWeatherIconView @JvmOverloads constructor(
     }
 
     private fun drawCloud(canvas: Canvas, w: Float, h: Float, cx: Float, cy: Float) {
-        val cloudLeft = cx - (w * 0.36f)
-        val cloudRight = cx + (w * 0.36f)
+        val halfSpan = if (isCompact) w * 0.40f else w * 0.36f
+        val cloudLeft = cx - halfSpan
+        val cloudRight = cx + halfSpan
         val cloudBottom = cy + (h * 0.16f)
 
         cloudPath.reset()

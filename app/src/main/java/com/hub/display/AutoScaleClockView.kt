@@ -10,7 +10,8 @@ import android.view.View
 
 /**
  * Responsive Clock TextView that auto-measures the canvas and scales
- * its font size to fill the exact full width from border to border!
+ * its font size to fill the exact full width from border to border,
+ * and reports the computed pixel textSize so the weather temperature matches it!
  */
 class AutoScaleClockView @JvmOverloads constructor(
     context: Context,
@@ -20,6 +21,9 @@ class AutoScaleClockView @JvmOverloads constructor(
 
     private var timeString: String = "00:00"
     private var textColor: Int = Color.WHITE
+    private var lastReportedTextSize: Float = 0f
+
+    var onTextSizeComputed: ((Float) -> Unit)? = null
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
@@ -48,11 +52,11 @@ class AutoScaleClockView @JvmOverloads constructor(
 
         paint.color = textColor
 
-        // Binary search / exact measurement to find the font size that fills 92% of width
+        // Measure against "00:00" so font size stays steady across digit changes
+        val ref = "00:00"
         val targetWidth = w * 0.94f
         val maxHeight = h * 0.85f
 
-        // Initial guess based on character count (5 chars: "00:00")
         var low = 20f
         var high = 300f
         var bestSize = 80f
@@ -60,7 +64,7 @@ class AutoScaleClockView @JvmOverloads constructor(
         for (i in 0 until 12) {
             val mid = (low + high) / 2f
             paint.textSize = mid
-            val measuredW = paint.measureText(timeString)
+            val measuredW = paint.measureText(ref)
             if (measuredW < targetWidth) {
                 bestSize = mid
                 low = mid
@@ -69,11 +73,16 @@ class AutoScaleClockView @JvmOverloads constructor(
             }
         }
 
-        // Ensure it doesn't exceed vertical height
         paint.textSize = bestSize
-        paint.getTextBounds(timeString, 0, timeString.length, textBounds)
+        paint.getTextBounds(ref, 0, ref.length, textBounds)
         if (textBounds.height() > maxHeight) {
             paint.textSize = bestSize * (maxHeight / textBounds.height())
+        }
+
+        if (Math.abs(paint.textSize - lastReportedTextSize) > 1f) {
+            lastReportedTextSize = paint.textSize
+            val reported = lastReportedTextSize
+            post { onTextSizeComputed?.invoke(reported) }
         }
 
         // Center vertically & horizontally

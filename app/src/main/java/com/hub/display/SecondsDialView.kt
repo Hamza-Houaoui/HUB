@@ -6,11 +6,15 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
+import android.view.MotionEvent
 import android.view.View
 
 /**
- * 60 Precision Segment Blocks encircling the clock:
- * Pushed right to the very outer edges (4px margin) to liberate MAXIMUM interior area!
+ * 60 Precision Segment Blocks encircling the ENTIRE landscape screen:
+ * - Top: 20 blocks (starting at exact top-center, clockwise)
+ * - Right: 10 blocks
+ * - Bottom: 20 blocks
+ * - Left: 10 blocks
  * Active: Solid filled. Inactive: Hollow outline.
  */
 class SecondsDialView @JvmOverloads constructor(
@@ -32,6 +36,11 @@ class SecondsDialView @JvmOverloads constructor(
         strokeWidth = 2.4f
     }
 
+    init {
+        isClickable = false
+        isFocusable = false
+    }
+
     fun setSecond(second: Int) {
         if (currentSecond != second) {
             currentSecond = second
@@ -51,63 +60,68 @@ class SecondsDialView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w == 0f || h == 0f) return
 
-        // Minimal margin to hug the exact outer perimeter
         val margin = 5f
         val left = margin
         val top = margin
         val right = w - margin
         val bottom = h - margin
 
-        val segLength = (w / 16f) * 0.78f
+        val usableW = right - left
+        val usableH = bottom - top
+
+        val numTop = 20
+        val numRight = 10
+        val numBottom = 20
+        val numLeft = 10
+        val halfTop = numTop / 2 // 10
+
+        val segLengthH = (usableW / numTop) * 0.72f
+        val segLengthV = (usableH / numRight) * 0.72f
         val segThick = 9f
         val corner = 2.5f
 
         fillPaint.color = activeColor
         strokePaint.color = inactiveOutlineColor
 
-        val numTop = 16
-        val numRight = 14
-        val numBottom = 16
-        val numLeft = 14
-        val halfTop = numTop / 2 // 8
+        val centerX = (left + right) / 2f
 
         for (i in 0 until 60) {
             val rect: RectF
 
             when {
-                // Top Right: indices 0..7
+                // Top Right: indices 0..9 (from top-center to top-right)
                 i < halfTop -> {
-                    val step = (right - (left + right) / 2f) / halfTop
-                    val cx = ((left + right) / 2f) + (i * step) + (step / 2f)
-                    rect = RectF(cx - (segLength / 2f), top, cx + (segLength / 2f), top + segThick)
+                    val step = (right - centerX) / halfTop
+                    val cx = centerX + (i * step) + (step / 2f)
+                    rect = RectF(cx - (segLengthH / 2f), top, cx + (segLengthH / 2f), top + segThick)
                 }
-                // Right Edge: indices 8..21
+                // Right Edge: indices 10..19 (top to bottom)
                 i < halfTop + numRight -> {
                     val rIdx = i - halfTop
-                    val step = (bottom - top) / numRight
+                    val step = usableH / numRight
                     val cy = top + (rIdx * step) + (step / 2f)
-                    rect = RectF(right - segThick, cy - (segLength / 2f), right, cy + (segLength / 2f))
+                    rect = RectF(right - segThick, cy - (segLengthV / 2f), right, cy + (segLengthV / 2f))
                 }
-                // Bottom Edge: indices 22..37
+                // Bottom Edge: indices 20..39 (right to left)
                 i < halfTop + numRight + numBottom -> {
                     val bIdx = i - (halfTop + numRight)
-                    val step = (right - left) / numBottom
+                    val step = usableW / numBottom
                     val cx = right - (bIdx * step) - (step / 2f)
-                    rect = RectF(cx - (segLength / 2f), bottom - segThick, cx + (segLength / 2f), bottom)
+                    rect = RectF(cx - (segLengthH / 2f), bottom - segThick, cx + (segLengthH / 2f), bottom)
                 }
-                // Left Edge: indices 38..51
+                // Left Edge: indices 40..49 (bottom to top)
                 i < halfTop + numRight + numBottom + numLeft -> {
                     val lIdx = i - (halfTop + numRight + numBottom)
-                    val step = (bottom - top) / numLeft
+                    val step = usableH / numLeft
                     val cy = bottom - (lIdx * step) - (step / 2f)
-                    rect = RectF(left, cy - (segLength / 2f), left + segThick, cy + (segLength / 2f))
+                    rect = RectF(left, cy - (segLengthV / 2f), left + segThick, cy + (segLengthV / 2f))
                 }
-                // Top Left: indices 52..59
+                // Top Left: indices 50..59 (top-left to top-center)
                 else -> {
                     val tlIdx = i - (halfTop + numRight + numBottom + numLeft)
-                    val step = (((left + right) / 2f) - left) / halfTop
+                    val step = (centerX - left) / halfTop
                     val cx = left + (tlIdx * step) + (step / 2f)
-                    rect = RectF(cx - (segLength / 2f), top, cx + (segLength / 2f), top + segThick)
+                    rect = RectF(cx - (segLengthH / 2f), top, cx + (segLengthH / 2f), top + segThick)
                 }
             }
 
@@ -118,4 +132,7 @@ class SecondsDialView @JvmOverloads constructor(
             }
         }
     }
+
+    @Suppress("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent?): Boolean = false
 }

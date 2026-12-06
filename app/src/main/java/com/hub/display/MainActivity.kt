@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
@@ -48,6 +49,7 @@ class MainActivity : Activity() {
 
     private var isShowingHourly = true
     private var tickerScrollX = 0
+    private var lastClockTextSize = 0f
 
     private val clockRunnable = object : Runnable {
         override fun run() {
@@ -130,6 +132,36 @@ class MainActivity : Activity() {
 
         settingsBtn.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
+        }
+
+        autoClockView.onTextSizeComputed = { pxSize ->
+            syncWeatherSize(pxSize)
+        }
+    }
+
+    private fun syncWeatherSize(clockPxSize: Float) {
+        if (clockPxSize <= 0f) return
+        lastClockTextSize = clockPxSize
+        weatherTemp.setTextSize(TypedValue.COMPLEX_UNIT_PX, clockPxSize)
+
+        var iconPx = (clockPxSize * 0.78f).toInt().coerceAtLeast(48)
+        val rightContainerW = (weatherTemp.parent?.parent as? View)?.width ?: 0
+        val availableW = if (rightContainerW > 0) rightContainerW - 16 else autoClockView.width
+        if (availableW > 0) {
+            val sampleTemp = weatherTemp.text.toString().ifEmpty { "22°" }
+            val tempW = weatherTemp.paint.measureText(sampleTemp)
+            val maxIcon = (availableW - tempW - 16f).toInt()
+            if (maxIcon < iconPx) {
+                iconPx = maxIcon.coerceAtLeast(40)
+            }
+        }
+
+        val lp = animatedWeatherIcon.layoutParams
+        if (lp.width != iconPx || lp.height != iconPx) {
+            lp.width = iconPx
+            lp.height = iconPx
+            animatedWeatherIcon.layoutParams = lp
+            animatedWeatherIcon.requestLayout()
         }
     }
 
@@ -272,6 +304,9 @@ class MainActivity : Activity() {
 
                     handler.post {
                         weatherTemp.text = "${weather.temperature.toInt()}°"
+                        if (lastClockTextSize > 0f) {
+                            syncWeatherSize(lastClockTextSize)
+                        }
                         weatherMinMax.text = "▼ ${weather.minTemp.toInt()}°   ▲ ${weather.maxTemp.toInt()}°"
                         weatherDesc.text = weather.description
 

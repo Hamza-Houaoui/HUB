@@ -5,11 +5,18 @@
     android:layout_height="match_parent"
     android:background="#000000">
 
-    <!-- ═══ Main Full Screen Vertical Flow ═══ -->
+    <!-- ═══ Layer 1: Full-Screen Dynamic Weather Particle Animation ═══ -->
+    <com.hub.display.WeatherAnimationView
+        android:id="@+id/weatherAnimView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- ═══ Layer 2: Main Full Screen Vertical Flow (padded inside dial border) ═══ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:padding="16dp">
 
         <!-- Upper Area: Split Screen (Clock | Slim Calendar Divider | Weather) -->
         <LinearLayout
@@ -19,45 +26,27 @@
             android:orientation="horizontal"
             android:baselineAligned="false">
 
-            <!-- ─── Left: Clock Fills 100% of Space Edge-to-Edge ─── -->
-            <FrameLayout
+            <!-- ─── Left: Auto-Scaling Clock Fills 100% of Space ─── -->
+            <com.hub.display.AutoScaleClockView
+                android:id="@+id/autoClockView"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1">
-
-                <!-- 60 Responsive Precision Blocks Outer Border -->
-                <com.hub.display.SecondsDialView
-                    android:id="@+id/secondsDialView"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-
-                <!-- Auto-Scaling Clock Text Fills Width from Border to Border! -->
-                <com.hub.display.AutoScaleClockView
-                    android:id="@+id/autoClockView"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_margin="14dp" />
-            </FrameLayout>
+                android:layout_weight="1"
+                android:padding="4dp" />
 
             <!-- ─── Center: Slim Seamless Edge-to-Edge 8-Box Calendar Strip ─── -->
             <com.hub.display.CalendarBarView
                 android:id="@+id/calendarBarView"
                 android:layout_width="30dp"
                 android:layout_height="match_parent"
-                android:layout_marginLeft="1dp"
-                android:layout_marginRight="1dp" />
+                android:layout_marginLeft="2dp"
+                android:layout_marginRight="2dp" />
 
-            <!-- ─── Right: Weather Particles + Animated Icon + Auto-fitting Temp + Min/Max ─── -->
+            <!-- ─── Right: Animated Icon + Synced Huge Temp + Min/Max ─── -->
             <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1">
-
-                <!-- Dynamic Weather Particle Animation -->
-                <com.hub.display.WeatherAnimationView
-                    android:id="@+id/weatherAnimView"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
 
                 <!-- Weather Foreground Data -->
                 <LinearLayout
@@ -79,7 +68,7 @@
                         android:textSize="14sp"
                         android:fontFamily="sans-serif-medium" />
 
-                    <!-- Main Icon + Temperature on one tight, bold horizontal row -->
+                    <!-- Main Icon + Temperature matching Clock size -->
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -93,7 +82,7 @@
                             android:layout_width="78dp"
                             android:layout_height="78dp" />
 
-                        <!-- Large prominent Temperature with attached degree symbol -->
+                        <!-- Temperature synced dynamically to clock pixel size -->
                         <TextView
                             android:id="@+id/weatherTemp"
                             android:layout_width="wrap_content"
@@ -164,13 +153,13 @@
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="#161616" />
+            android:background="#222222" />
 
         <!-- ─── Dynamic Bottom Bar (Alternates every 1 min: 24h Hourly <-> Live News Ticker) ─── -->
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:background="#070707">
+            android:layout_height="52dp"
+            android:background="#99070707">
 
             <!-- View 1: 24h Hourly Forecast -->
             <HorizontalScrollView
@@ -217,7 +206,15 @@
 
     </LinearLayout>
 
-    <!-- ═══ Burn-in Shield Overlay ═══ -->
+    <!-- ═══ Layer 3: Full-Screen 60-Second Analog Dial Frame ═══ -->
+    <com.hub.display.SecondsDialView
+        android:id="@+id/secondsDialView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false" />
+
+    <!-- ═══ Layer 4: Burn-in Shield Overlay ═══ -->
     <com.hub.display.BurnInOverlay
         android:id="@+id/burnInOverlay"
         android:layout_width="match_parent"
@@ -225,13 +222,13 @@
         android:clickable="false"
         android:focusable="false" />
 
-    <!-- ═══ Settings Button ═══ -->
+    <!-- ═══ Layer 5: Settings Button ═══ -->
     <ImageButton
         android:id="@+id/settingsBtn"
         android:layout_width="36dp"
         android:layout_height="36dp"
-        android:layout_gravity="top|end"
-        android:layout_margin="4dp"
+        android:layout_gravity="top|right"
+        android:layout_margin="16dp"
         android:background="@android:color/transparent"
         android:contentDescription="@string/settings"
         android:src="@drawable/ic_settings"

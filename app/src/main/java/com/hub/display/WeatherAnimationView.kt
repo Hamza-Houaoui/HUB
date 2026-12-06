@@ -66,13 +66,13 @@ class WeatherAnimationView @JvmOverloads constructor(
     private fun resetParticles() {
         particles.clear()
         val count = when (weatherType) {
-            WeatherType.RAIN, WeatherType.THUNDER -> 55
-            WeatherType.SNOW -> 40
-            WeatherType.FOG -> 10
-            WeatherType.CLOUDY -> 18
-            WeatherType.WIND -> 30
-            WeatherType.CLEAR_NIGHT -> 35
-            WeatherType.CLEAR_DAY -> 16
+            WeatherType.RAIN, WeatherType.THUNDER -> 75
+            WeatherType.SNOW -> 55
+            WeatherType.FOG -> 14
+            WeatherType.CLOUDY -> 24
+            WeatherType.WIND -> 40
+            WeatherType.CLEAR_NIGHT -> 55
+            WeatherType.CLEAR_DAY -> 24
         }
 
         val w = if (width > 0) width.toFloat() else 800f
