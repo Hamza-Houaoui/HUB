@@ -1,5 +1,6 @@
 package com.hub.display
 
+import android.os.Build
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -36,7 +37,8 @@ class WeatherRepository {
      * Fetches current weather + daily Min/Max + 24h hourly forecast.
      */
     fun getWeather(lat: Double, lon: Double): WeatherData? {
-        val urlStr = "https://api.open-meteo.com/v1/forecast?" +
+        val scheme = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) "http" else "https"
+        val urlStr = "$scheme://api.open-meteo.com/v1/forecast?" +
                 "latitude=$lat&longitude=$lon" +
                 "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,uv_index,is_day" +
                 "&hourly=temperature_2m,weather_code,is_day,precipitation_probability" +

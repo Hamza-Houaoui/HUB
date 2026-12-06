@@ -44,8 +44,8 @@
                 android:id="@+id/calendarBarView"
                 android:layout_width="30dp"
                 android:layout_height="match_parent"
-                android:layout_marginStart="1dp"
-                android:layout_marginEnd="1dp" />
+                android:layout_marginLeft="1dp"
+                android:layout_marginRight="1dp" />
 
             <!-- ─── Right: Weather Particles + Animated Icon + Auto-fitting Temp + Min/Max ─── -->
             <FrameLayout
@@ -64,8 +64,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp"
                     android:orientation="vertical">
 
                     <!-- Min & Max Temperature Tag right above temperature -->
@@ -98,7 +98,7 @@
                             android:id="@+id/weatherTemp"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="4dp"
+                            android:layout_marginLeft="4dp"
                             android:text="--°"
                             android:textColor="#FFFFFF"
                             android:textSize="88sp"
@@ -132,7 +132,7 @@
                             android:id="@+id/rainDropletsContainer"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginLeft="8dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
                             android:visibility="gone">
@@ -146,7 +146,7 @@
                                 android:id="@+id/currentRainProbText"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="3dp"
+                                android:layout_marginLeft="3dp"
                                 android:text="30%"
                                 android:textColor="#29B6F6"
                                 android:textStyle="bold"
@@ -186,8 +186,8 @@
                     android:layout_height="match_parent"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp" />
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp" />
             </HorizontalScrollView>
 
             <!-- View 2: Live Marquee News Ticker Bar (Feels like, Wind, Humidity, UV...) -->
@@ -203,8 +203,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
                     android:gravity="center_vertical"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
                     android:singleLine="true"
                     android:textColor="#FFFFFF"
                     android:textStyle="bold"
@@ -232,7 +232,7 @@
         android:layout_height="36dp"
         android:layout_gravity="top|end"
         android:layout_margin="4dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:background="@android:color/transparent"
         android:contentDescription="@string/settings"
         android:src="@drawable/ic_settings"
         android:alpha="0.35" />

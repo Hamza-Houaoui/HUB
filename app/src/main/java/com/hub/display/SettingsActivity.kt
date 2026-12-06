@@ -1,5 +1,7 @@
 package com.hub.display
 
+import android.app.Activity
+import android.os.Build
 import android.os.Bundle
 import android.view.inputmethod.EditorInfo
 import android.widget.ArrayAdapter
@@ -7,13 +9,12 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : Activity() {
 
     private lateinit var searchInput: EditText
     private lateinit var searchBtn: Button
@@ -79,8 +80,9 @@ class SettingsActivity : AppCompatActivity() {
         Thread {
             try {
                 val encoded = URLEncoder.encode(query, "UTF-8")
+                val scheme = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) "http" else "https"
                 val url = URL(
-                    "https://geocoding-api.open-meteo.com/v1/search" +
+                    "$scheme://geocoding-api.open-meteo.com/v1/search" +
                             "?name=$encoded&count=10&language=en"
                 )
                 val conn = url.openConnection() as HttpURLConnection
