@@ -10,13 +10,10 @@ import android.view.View
 import java.util.Calendar
 
 /**
- * Modern Slim Edge-to-Edge Calendar Divider:
- * - Extends continuously from very top edge (0px) to bottom divider (0px)
- * - Sleek minimal width (36dp)
- * - 8 micro-cards:
- *   - Box 0: Compact Date/Month ("21/11")
- *   - Boxes 1..7: "M", "T", "W", "T", "F", "S", "S" (or "MO", "TU"..)
- * - Highlighted day lights up with solid background card
+ * Edge-to-Edge Calendar Divider:
+ * - Extends continuously from top to bottom
+ * - Box 0 (Top): Double-height date card with stacked Day / Month in large bold text
+ * - Boxes 1..7: Days of week (MO..SU), highlighting today
  */
 class CalendarBarView @JvmOverloads constructor(
     context: Context,
@@ -31,6 +28,16 @@ class CalendarBarView @JvmOverloads constructor(
     private var isNightMode = false
 
     private val boxBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.2f
+    }
+
+    private val dateBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2f
+    }
+
+    private val sepPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.2f
     }
@@ -75,55 +82,61 @@ class CalendarBarView @JvmOverloads constructor(
         val boxW = w - (sidePadding * 2)
         val gap = 3f
         val totalGaps = 7 * gap
-        val boxH = (h - totalGaps) / 8f
+        val unitH = (h - totalGaps) / 9f
+        val dateBoxH = unitH * 2f
+        val dayBoxH = unitH
         val corner = 5f
 
         val activeColor = if (isNightMode) Color.parseColor("#E53935") else Color.WHITE
         val inactiveBorder = if (isNightMode) Color.parseColor("#2A0808") else Color.parseColor("#1C1C1C")
         val inactiveText = if (isNightMode) Color.parseColor("#661515") else Color.parseColor("#555555")
 
-        for (i in 0 until 8) {
-            val top = i * (boxH + gap)
-            val bottom = top + boxH
-            val left = sidePadding
-            val right = left + boxW
-            val rect = RectF(left, top, right, bottom)
+        val left = sidePadding
+        val right = left + boxW
 
-            if (i == 0) {
-                // Top Date Box (Month / Day)
-                fillPaint.color = if (isNightMode) Color.parseColor("#380C0C") else Color.parseColor("#181818")
+        // Box 0: Double-height Top Date Card (stacked Day / Month)
+        val dateRect = RectF(left, 0f, right, dateBoxH)
+        fillPaint.color = if (isNightMode) Color.parseColor("#380C0C") else Color.parseColor("#181818")
+        canvas.drawRoundRect(dateRect, corner, corner, fillPaint)
+
+        dateBorderPaint.color = activeColor
+        canvas.drawRoundRect(dateRect, corner, corner, dateBorderPaint)
+
+        val midY = dateBoxH / 2f
+        sepPaint.color = activeColor
+        sepPaint.alpha = 90
+        canvas.drawLine(left + 6f, midY, right - 6f, midY, sepPaint)
+
+        textPaint.color = activeColor
+        textPaint.textSize = minOf(boxW * 0.62f, dateBoxH * 0.42f)
+        val dateVOffset = -(textPaint.ascent() + textPaint.descent()) / 2f
+        canvas.drawText(dayStr, dateRect.centerX(), (midY / 2f) + dateVOffset, textPaint)
+        canvas.drawText(monthStr, dateRect.centerX(), ((midY + dateBoxH) / 2f) + dateVOffset, textPaint)
+
+        // Boxes 1..7: Days of week
+        for (dayIdx in 0 until 7) {
+            val top = dateBoxH + gap + (dayIdx * (dayBoxH + gap))
+            val bottom = top + dayBoxH
+            val rect = RectF(left, top, right, bottom)
+            val isToday = (dayIdx == currentDayIndex)
+
+            if (isToday) {
+                fillPaint.color = activeColor
                 canvas.drawRoundRect(rect, corner, corner, fillPaint)
 
-                boxBorderPaint.color = activeColor
+                textPaint.color = Color.BLACK
+                textPaint.textSize = minOf(boxW * 0.42f, dayBoxH * 0.55f)
+            } else {
+                boxBorderPaint.color = inactiveBorder
                 canvas.drawRoundRect(rect, corner, corner, boxBorderPaint)
 
-                textPaint.color = activeColor
-                textPaint.textSize = boxW * 0.32f
-                val cy = (top + bottom) / 2f
-                val text = "$dayStr/$monthStr"
-                canvas.drawText(text, rect.centerX(), cy + (textPaint.textSize / 3f), textPaint)
-            } else {
-                val dayIdx = i - 1
-                val isToday = (dayIdx == currentDayIndex)
-
-                if (isToday) {
-                    fillPaint.color = activeColor
-                    canvas.drawRoundRect(rect, corner, corner, fillPaint)
-
-                    textPaint.color = Color.BLACK
-                    textPaint.textSize = boxW * 0.38f
-                } else {
-                    boxBorderPaint.color = inactiveBorder
-                    canvas.drawRoundRect(rect, corner, corner, boxBorderPaint)
-
-                    textPaint.color = inactiveText
-                    textPaint.textSize = boxW * 0.32f
-                }
-
-                val dayName = days[dayIdx]
-                val cy = (top + bottom) / 2f
-                canvas.drawText(dayName, rect.centerX(), cy + (textPaint.textSize / 3f), textPaint)
+                textPaint.color = inactiveText
+                textPaint.textSize = minOf(boxW * 0.36f, dayBoxH * 0.48f)
             }
+
+            val cy = (top + bottom) / 2f
+            val vOffset = -(textPaint.ascent() + textPaint.descent()) / 2f
+            canvas.drawText(days[dayIdx], rect.centerX(), cy + vOffset, textPaint)
         }
     }
 }
